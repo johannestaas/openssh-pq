@@ -36,11 +36,14 @@ GitHub Actions builds and tests these packages:
 | Ubuntu 24.04 LTS (Noble) | `amd64` | `10.6p2-1~ubuntu24.04` |
 | Ubuntu 26.04 LTS (Resolute) | `amd64` | `10.6p2-1~ubuntu26.04` |
 | Raspberry Pi OS / Debian 13 (Trixie), 64-bit | `arm64` | `10.6p2-1~deb13` |
+
+It might eventually work with 32-bit armhf but still testing. The `armhf` build would target ARMv7 or newer.
+
+| Target system | Architecture | Package version |
+| --- | --- | --- |
 | Raspberry Pi OS / Debian 13 (Trixie), 32-bit | `armhf` | `10.6p2-1~deb13` |
 
 The ARM packages are built in clean Debian 13 target containers and are suitable for Raspberry Pi OS Trixie.
-
-The `armhf` build targets **ARMv7 or newer**.
 
 ARMv6-only Pi 1 and the original Pi Zero hardware require a separate Raspbian ARMv6 build.
 

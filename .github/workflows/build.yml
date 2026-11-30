@@ -40,20 +40,21 @@ jobs:
             platform: linux/arm64
             package-suffix: deb13
             distribution: trixie
-          - name: raspbian-trixie-armhf
-            image: debian:trixie-slim
-            runner: ubuntu-24.04
-            emulated: true
-            platform: linux/arm/v7
-            package-suffix: deb13
-            distribution: trixie
+# Disabled for now. I don't use it and qemu emulation is slow.
+#- name: raspbian-trixie-armhf
+#  image: debian:trixie-slim
+#  runner: ubuntu-24.04
+#  emulated: true
+#  platform: linux/arm/v7
+#  package-suffix: deb13
+#  distribution: trixie
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Enable foreign architecture emulation
         if: matrix.emulated
-        uses: docker/setup-qemu-action@v3
+        uses: docker/setup-qemu-action@v4
         with:
           platforms: arm
 
@@ -84,7 +85,7 @@ jobs:
               fi
             '
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: openssh-pq-${{ matrix.name }}
           path: artifacts/
