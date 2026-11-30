@@ -1,0 +1,18 @@
+[Unit]
+Description=Post-Quantum OpenSSH Server
+Documentation=https://github.com/johannestaas/openssh-pq
+After=network.target
+ConditionPathExists=/etc/ssh-pq/sshd_config
+
+[Service]
+Type=simple
+ExecStartPre=/usr/sbin/sshd-pq -t -f /etc/ssh-pq/sshd_config
+ExecStart=/usr/sbin/sshd-pq -D -e -f /etc/ssh-pq/sshd_config
+ExecReload=/usr/sbin/sshd-pq -t -f /etc/ssh-pq/sshd_config
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=5s
+KillMode=process
+
+[Install]
+WantedBy=multi-user.target

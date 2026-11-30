@@ -1,0 +1,15 @@
+#%PAM-1.0
+# PAM service for sshd-pq. Password-based SSH authentication is disabled;
+# PAM still provides account and session policy for public-key logins.
+
+@include common-auth
+
+account required pam_nologin.so
+@include common-account
+
+session required pam_loginuid.so
+session required pam_limits.so
+session optional pam_keyinit.so force revoke
+
+@include common-session
+@include common-password

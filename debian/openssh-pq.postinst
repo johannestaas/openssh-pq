@@ -1,0 +1,38 @@
+#!/bin/sh
+set -eu
+
+if [ "${1:-}" = "configure" ]; then
+    if ! getent passwd sshd-pq >/dev/null; then
+        adduser --system \
+            --group \
+            --no-create-home \
+            --home /var/lib/sshd-pq/empty \
+            --shell /usr/sbin/nologin \
+            sshd-pq
+    fi
+
+    install -d -o root -g root -m 0755 \
+        /var/lib/sshd-pq/empty
+    install -d -o root -g root -m 0755 \
+        /etc/ssh-pq
+
+    KEY=/etc/ssh-pq/ssh_host_mldsa44_ed25519_key
+
+    if [ ! -e "$KEY" ]; then
+        (
+            umask 077
+            /usr/bin/ssh-keygen-pq \
+                -t mldsa44-ed25519 \
+                -N "" \
+                -f "$KEY"
+        )
+        chmod 0600 "$KEY"
+        chmod 0644 "$KEY.pub"
+    fi
+
+    /usr/sbin/sshd-pq -t -f /etc/ssh-pq/sshd_config
+fi
+
+#DEBHELPER#
+
+exit 0

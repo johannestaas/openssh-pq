@@ -1,0 +1,3 @@
+# This package intentionally uses a self-contained /opt prefix so it can be
+# installed alongside every native OpenSSH binary and helper without diversion.
+openssh-pq: dir-or-file-in-opt

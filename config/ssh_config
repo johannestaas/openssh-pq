@@ -1,0 +1,22 @@
+# Defaults for the explicitly invoked openssh-pq client tools.
+# The system-wide /etc/ssh/ssh_config is not used by these binaries.
+
+Host *
+    Port 3322
+
+    # Require hybrid post-quantum cryptography in both directions.
+    KexAlgorithms mlkem768x25519-sha256
+    HostKeyAlgorithms ssh-mldsa44-ed25519
+    PubkeyAcceptedAlgorithms ssh-mldsa44-ed25519
+
+    IdentityFile ~/.ssh/id_mldsa44_ed25519
+
+    PreferredAuthentications publickey
+    PasswordAuthentication no
+    KbdInteractiveAuthentication no
+    # GSSAPI support is not compiled into this package.
+
+    ForwardAgent no
+    ForwardX11 no
+
+    StrictHostKeyChecking ask

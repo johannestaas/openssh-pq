@@ -1,1 +1,6 @@
-# test
+/build/
+/artifacts/
+/upstream/
+*.deb
+*.buildinfo
+*.changes

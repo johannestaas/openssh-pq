@@ -1,0 +1,60 @@
+#!/usr/bin/make -f
+
+export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+export DEB_CFLAGS_MAINT_APPEND = -ffile-prefix-map=$(CURDIR)=.
+export DEB_CXXFLAGS_MAINT_APPEND = -ffile-prefix-map=$(CURDIR)=.
+
+PACKAGE_ROOT = $(CURDIR)/debian/openssh-pq
+PREFIX = /opt/openssh-pq
+PUBLIC_COMMANDS = scp sftp ssh ssh-add ssh-agent ssh-keygen ssh-keyscan
+
+%:
+	dh $@
+
+override_dh_auto_configure:
+	dh_auto_configure -- \
+		--prefix=$(PREFIX) \
+		--sysconfdir=/etc/ssh-pq \
+		--with-pid-dir=/run \
+		--with-privsep-path=/var/lib/sshd-pq/empty \
+		--with-privsep-user=sshd-pq \
+		--with-pam \
+		--with-pam-service=sshd-pq \
+		--with-security-key-builtin \
+		--disable-strip
+
+override_dh_auto_test:
+	@set -e; \
+	./ssh -Q kex | grep -Fx 'mlkem768x25519-sha256'; \
+	./ssh -Q key | grep -Fx 'ssh-mldsa44-ed25519'; \
+	tmpdir=$$(mktemp -d); \
+	trap 'rm -rf "$$tmpdir"' EXIT; \
+	./ssh-keygen -q -t mldsa44-ed25519 -N '' -f "$$tmpdir/key"
+
+override_dh_auto_install:
+	$(MAKE) install-nokeys DESTDIR=$(PACKAGE_ROOT)
+	install -D -m 644 config/sshd_config \
+		$(PACKAGE_ROOT)/etc/ssh-pq/sshd_config
+	install -D -m 644 config/ssh_config \
+		$(PACKAGE_ROOT)/etc/ssh-pq/ssh_config
+	install -D -m 644 config/pam \
+		$(PACKAGE_ROOT)/etc/pam.d/sshd-pq
+	install -D -m 644 LICENCE \
+		$(PACKAGE_ROOT)/usr/share/doc/openssh-pq/LICENCE.OpenSSH
+	install -d $(PACKAGE_ROOT)/usr/bin $(PACKAGE_ROOT)/usr/sbin
+	set -e; for command in $(PUBLIC_COMMANDS); do \
+		ln -s $(PREFIX)/bin/$$command \
+			$(PACKAGE_ROOT)/usr/bin/$$command-pq; \
+	done
+	ln -s $(PREFIX)/sbin/sshd $(PACKAGE_ROOT)/usr/sbin/sshd-pq
+	install -d $(PACKAGE_ROOT)/usr/share/man/man1 \
+		$(PACKAGE_ROOT)/usr/share/man/man8
+	set -e; for command in $(PUBLIC_COMMANDS); do \
+		install -m 644 $(PACKAGE_ROOT)$(PREFIX)/share/man/man1/$$command.1 \
+			$(PACKAGE_ROOT)/usr/share/man/man1/$$command-pq.1; \
+	done
+	install -m 644 $(PACKAGE_ROOT)$(PREFIX)/share/man/man8/sshd.8 \
+		$(PACKAGE_ROOT)/usr/share/man/man8/sshd-pq.8
+
+override_dh_installsystemd:
+	dh_installsystemd --name=sshd-pq

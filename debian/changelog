@@ -1,0 +1,8 @@
+openssh-pq (10.6p2-1) unstable; urgency=medium
+
+  * Initial post-quantum OpenSSH release.
+  * Package OpenSSH 10.6p2 with ML-KEM and ML-DSA defaults.
+  * Add an independent sshd-pq systemd service on TCP port 3322.
+  * Expose pq suffixed client and administrative commands.
+
+ -- Johan Nestaas <johannestaas@gmail.com>  Sun, 29 Nov 2026 20:00:00 -0800

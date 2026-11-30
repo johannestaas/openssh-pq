@@ -1,0 +1,80 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: ubuntu-24.04-amd64
+            image: ubuntu:24.04
+            platform: linux/amd64
+            package-suffix: ubuntu24.04
+            distribution: noble
+          - name: ubuntu-26.04-amd64
+            image: ubuntu:26.04
+            platform: linux/amd64
+            package-suffix: ubuntu26.04
+            distribution: resolute
+          - name: raspbian-trixie-arm64
+            image: debian:trixie-slim
+            platform: linux/arm64
+            package-suffix: deb13
+            distribution: trixie
+          - name: raspbian-trixie-armhf
+            image: debian:trixie-slim
+            platform: linux/arm/v7
+            package-suffix: deb13
+            distribution: trixie
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Enable foreign architecture emulation
+        if: matrix.platform != 'linux/amd64'
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm64,arm
+
+      - name: Build, inspect, and test in target container
+        run: |
+          docker run --rm \
+            --cap-add AUDIT_CONTROL \
+            --platform '${{ matrix.platform }}' \
+            --volume '$GITHUB_WORKSPACE:/src' \
+            --workdir /src \
+            --env DEBIAN_FRONTEND=noninteractive \
+            --env TARGET_SUFFIX='${{ matrix.package-suffix }}' \
+            --env TARGET_DISTRIBUTION='${{ matrix.distribution }}' \
+            '${{ matrix.image }}' \
+            bash -euo pipefail -c '
+              apt-get update
+              apt-get install -y --no-install-recommends \
+                build-essential debhelper devscripts fakeroot pkg-config \
+                libssl-dev libpam0g-dev zlib1g-dev libfido2-dev libcbor-dev \
+                libcrypt-dev curl ca-certificates gnupg lintian
+              ./scripts/build.sh
+              lintian --display-info --fail-on error artifacts/*.deb
+              package=$(find artifacts -maxdepth 1 -name "*.deb" -print -quit)
+              ./tests/integration.sh "$package"
+            '
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: openssh-pq-${{ matrix.name }}
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 7

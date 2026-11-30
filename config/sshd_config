@@ -1,0 +1,29 @@
+# post-quantum OpenSSH server
+Port 3322
+PidFile /run/sshd-pq.pid
+
+# ML-DSA-44 (FIPS 204) + Ed25519 host identity
+HostKey /etc/ssh-pq/ssh_host_mldsa44_ed25519_key
+
+# Require hybrid ML-KEM-768 (FIPS 203) + X25519 key establishment
+KexAlgorithms mlkem768x25519-sha256
+HostKeyAlgorithms ssh-mldsa44-ed25519
+PubkeyAcceptedAlgorithms ssh-mldsa44-ed25519
+
+AuthenticationMethods publickey
+PubkeyAuthentication yes
+AuthorizedKeysFile .ssh/authorized_keys
+
+UsePAM yes
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitEmptyPasswords no
+PermitRootLogin no
+
+# GSSAPI support is not compiled into this package.
+HostbasedAuthentication no
+
+StrictModes yes
+LogLevel VERBOSE
+
+Subsystem sftp internal-sftp

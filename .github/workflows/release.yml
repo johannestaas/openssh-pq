@@ -1,0 +1,46 @@
+name: release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    uses: ./.github/workflows/build.yml
+
+  release:
+    name: Publish Debian packages
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: openssh-pq-*
+          path: downloaded
+          merge-multiple: true
+
+      - name: Assemble release files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          package_version=$(dpkg-parsechangelog -S Version)
+          test "$GITHUB_REF_NAME" = "v$package_version"
+
+          mkdir release
+          find downloaded -maxdepth 1 -type f -name '*.deb' \
+            -exec cp --target-directory=release '{}' +
+          test "$(find release -name '*.deb' | wc -l)" -eq 4
+          (cd release && sha256sum -- *.deb > SHA256SUMS)
+          gh release create "$GITHUB_REF_NAME" \
+            release/*.deb release/SHA256SUMS \
+            --title "openssh-pq $package_version" \
+            --generate-notes \
+            --verify-tag
