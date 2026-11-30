@@ -30,15 +30,54 @@ jobs:
       - name: Assemble release files
         env:
           GH_TOKEN: ${{ github.token }}
+        shell: bash
         run: |
-          package_version=$(dpkg-parsechangelog -S Version)
-          test "$GITHUB_REF_NAME" = "v$package_version"
+          set -euo pipefail
 
-          mkdir release
-          find downloaded -maxdepth 1 -type f -name '*.deb' \
-            -exec cp --target-directory=release '{}' +
-          test "$(find release -name '*.deb' | wc -l)" -eq 4
-          (cd release && sha256sum -- *.deb > SHA256SUMS)
+          package_version=$(dpkg-parsechangelog -S Version)
+
+          echo "Package version: $package_version"
+          echo "Release tag: $GITHUB_REF_NAME"
+
+          if [[ "$GITHUB_REF_NAME" != "v$package_version" ]]; then
+            echo "::error::Release tag does not match package version"
+            exit 1
+          fi
+
+          echo "Downloaded artifacts:"
+          find downloaded -type f -print
+
+          mkdir -p release
+
+          expected_packages=(
+            "openssh-pq_${package_version}~ubuntu24.04_amd64.deb"
+            "openssh-pq_${package_version}~ubuntu26.04_amd64.deb"
+            "openssh-pq_${package_version}~deb13_arm64.deb"
+          )
+          # "openssh-pq_${package_version}~deb13_armhf.deb"
+
+          for package in "${expected_packages[@]}"; do
+            mapfile -t matches < <(
+              find downloaded -type f -name "$package"
+            )
+
+            if [[ "${#matches[@]}" -ne 1 ]]; then
+              echo "::error::Expected exactly one $package, found ${#matches[@]}"
+              exit 1
+            fi
+
+            cp -- "${matches[0]}" release/
+          done
+
+          echo "Release artifacts:"
+          ls -lh release/
+
+          (
+            cd release
+            sha256sum -- *.deb > SHA256SUMS
+            cat SHA256SUMS
+          )
+
           gh release create "$GITHUB_REF_NAME" \
             release/*.deb release/SHA256SUMS \
             --title "openssh-pq $package_version" \
