@@ -50,11 +50,11 @@ jobs:
           mkdir -p release
 
           expected_packages=(
-            "openssh-pq_${package_version}.ubuntu24.04_amd64.deb"
-            "openssh-pq_${package_version}.ubuntu26.04_amd64.deb"
-            "openssh-pq_${package_version}.deb13_arm64.deb"
+            "openssh-pq_${package_version}~ubuntu24.04_amd64.deb"
+            "openssh-pq_${package_version}~ubuntu26.04_amd64.deb"
+            "openssh-pq_${package_version}~deb13_arm64.deb"
           )
-          # "openssh-pq_${package_version}.deb13_armhf.deb"
+          # "openssh-pq_${package_version}~deb13_armhf.deb"
 
           for package in "${expected_packages[@]}"; do
             mapfile -t matches < <(
