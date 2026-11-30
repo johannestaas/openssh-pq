@@ -54,7 +54,7 @@ jobs:
           docker run --rm \
             --cap-add AUDIT_CONTROL \
             --platform '${{ matrix.platform }}' \
-            --volume '$GITHUB_WORKSPACE:/src' \
+            --volume "$GITHUB_WORKSPACE:/src" \
             --workdir /src \
             --env DEBIAN_FRONTEND=noninteractive \
             --env TARGET_SUFFIX='${{ matrix.package-suffix }}' \
