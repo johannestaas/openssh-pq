@@ -31,17 +31,17 @@ All public commands are explicitly suffixed with `-pq` so they don't conflict, e
 
 GitHub Actions builds and tests these packages:
 
-| Target system | Architecture | Package version |
-| --- | --- | --- |
-| Ubuntu 24.04 LTS (Noble) | `amd64` | `10.6p2-1~ubuntu24.04` |
-| Ubuntu 26.04 LTS (Resolute) | `amd64` | `10.6p2-1~ubuntu26.04` |
-| Raspberry Pi OS / Debian 13 (Trixie), 64-bit | `arm64` | `10.6p2-1~deb13` |
+| Target system | Architecture | Debian version | GitHub asset filename |
+| --- | --- | --- | --- |
+| Ubuntu 24.04 LTS (Noble) | `amd64` | `10.6p2-1~ubuntu24.04` | `10.6p2-1.ubuntu24.04` |
+| Ubuntu 26.04 LTS (Resolute) | `amd64` | `10.6p2-1~ubuntu26.04` | `10.6p2-1.ubuntu26.04` |
+| Raspberry Pi OS / Debian 13 (Trixie), 64-bit | `arm64` | `10.6p2-1~deb13` | `10.6p2-1.deb13` |
 
 It might eventually work with 32-bit armhf but still testing. The `armhf` build would target ARMv7 or newer.
 
-| Target system | Architecture | Package version |
-| --- | --- | --- |
-| Raspberry Pi OS / Debian 13 (Trixie), 32-bit | `armhf` | `10.6p2-1~deb13` |
+| Target system | Architecture | Debian version | GitHub asset filename |
+| --- | --- | --- | --- |
+| Raspberry Pi OS / Debian 13 (Trixie), 32-bit | `armhf` | `10.6p2-1~deb13` | `10.6p2-1.deb13` |
 
 The ARM packages are built in clean Debian 13 target containers and are suitable for Raspberry Pi OS Trixie.
 
@@ -64,20 +64,31 @@ RELEASE=10.6p2-1
 . /etc/os-release
 
 case "${VERSION_CODENAME:-}" in
-  noble) PACKAGE_VERSION="${RELEASE}~ubuntu24.04" ;;
-  resolute) PACKAGE_VERSION="${RELEASE}~ubuntu26.04" ;;
-  trixie) PACKAGE_VERSION="${RELEASE}~deb13" ;;
+  noble)
+    PACKAGE_VERSION="${RELEASE}~ubuntu24.04"
+    DOWNLOAD_VERSION="${RELEASE}.ubuntu24.04"
+    ;;
+  resolute)
+    PACKAGE_VERSION="${RELEASE}~ubuntu26.04"
+    DOWNLOAD_VERSION="${RELEASE}.ubuntu26.04"
+    ;;
+  trixie)
+    PACKAGE_VERSION="${RELEASE}~deb13"
+    DOWNLOAD_VERSION="${RELEASE}.deb13"
+    ;;
   *) echo "Unsupported distribution: ${PRETTY_NAME:-unknown}" >&2; exit 1 ;;
 esac
 
 ARCH=$(dpkg --print-architecture)
 BASE="https://github.com/johannestaas/openssh-pq/releases/download/v$RELEASE"
+PACKAGE="openssh-pq_${DOWNLOAD_VERSION}_${ARCH}.deb"
 
-curl -fLO "$BASE/openssh-pq_${PACKAGE_VERSION}_${ARCH}.deb"
+curl -fLO "$BASE/$PACKAGE"
 curl -fLO "$BASE/SHA256SUMS"
 
 sha256sum -c --ignore-missing SHA256SUMS
-sudo apt install "./openssh-pq_${PACKAGE_VERSION}_${ARCH}.deb"
+test "$(dpkg-deb --field "$PACKAGE" Version)" = "$PACKAGE_VERSION"
+sudo apt install "./$PACKAGE"
 ```
 Installation creates the dedicated `sshd-pq` privilege-separation account, generates a unique hybrid host key if one
 does not exist, validates the server configuration, and enables and starts `sshd-pq.service`.

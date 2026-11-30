@@ -66,7 +66,11 @@ jobs:
               exit 1
             fi
 
-            cp -- "${matches[0]}" release/
+            # GitHub Releases sanitizes '~' to '.' in asset filenames.
+            # This keeps the conventional tilde in Debian metadata but publish a predictable GitHub-safe filename and
+            # matching SHA256SUMS entries.
+            release_package=${package/\~/\.}
+            cp -- "${matches[0]}" "release/$release_package"
           done
 
           echo "Release artifacts:"
@@ -78,8 +82,14 @@ jobs:
             cat SHA256SUMS
           )
 
-          gh release create "$GITHUB_REF_NAME" \
-            release/*.deb release/SHA256SUMS \
-            --title "openssh-pq $package_version" \
-            --generate-notes \
-            --verify-tag
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" \
+              release/*.deb release/SHA256SUMS \
+              --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" \
+              release/*.deb release/SHA256SUMS \
+              --title "openssh-pq $package_version" \
+              --generate-notes \
+              --verify-tag
+          fi
