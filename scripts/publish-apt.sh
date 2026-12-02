@@ -32,6 +32,8 @@ done
 
 cd "$site"
 
+valid_until=$(LC_ALL=C date -u -d '+7 days' '+%a, %d %b %Y %H:%M:%S UTC')
+
 for suite in noble resolute trixie; do
     case "$suite" in
         noble|resolute) arches="amd64 arm64" ;;
@@ -53,14 +55,23 @@ for suite in noble resolute trixie; do
 
     release="dists/$suite/Release"
 
+    rm -f "$release" \
+        "dists/$suite/InRelease" \
+        "dists/$suite/Release.gpg"
+
+    tmp_release=$(mktemp)
+
     apt-ftparchive \
         -o "APT::FTPArchive::Release::Origin=OpenSSH-PQ" \
         -o "APT::FTPArchive::Release::Label=OpenSSH-PQ" \
         -o "APT::FTPArchive::Release::Suite=$suite" \
         -o "APT::FTPArchive::Release::Codename=$suite" \
+        -o "APT::FTPArchive::Release::Valid-Until=$valid_until" \
         -o "APT::FTPArchive::Release::Architectures=$arches" \
         -o "APT::FTPArchive::Release::Components=main" \
-        release "dists/$suite" > "$release"
+        release "dists/$suite" > "$tmp_release"
+
+    mv "$tmp_release" "$release"
 
     # Sign the repository metadata with an elliptic curve key
     # I know i know but it's apt and they need it apparently.
