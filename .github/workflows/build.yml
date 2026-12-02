@@ -85,7 +85,7 @@ jobs:
               fi
             '
 
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: openssh-pq-${{ matrix.name }}
           path: artifacts/
