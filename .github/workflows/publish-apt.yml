@@ -1,0 +1,67 @@
+name: Publish APT Repository
+
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install repository tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y apt-utils dpkg-dev gnupg
+
+      - name: Download release packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          mkdir -p incoming
+          TAG="${RELEASE_TAG:-$(gh release view --json tagName -q .tagName)}"
+          gh release download "$TAG" \
+            --pattern '*.deb' --dir incoming
+
+      - name: Import signing key
+        env:
+          PRIVATE_KEY: ${{ secrets.APT_PRIVATE_KEY_B64 }}
+        run: |
+          printf '%s' "$PRIVATE_KEY" |
+            base64 -d | gpg --batch --import
+
+      - name: Generate signed repository
+        env:
+          APT_KEY_ID: ${{ vars.APT_KEY_ID }}
+          APT_KEY_PASSPHRASE: ${{ secrets.APT_KEY_PASSPHRASE }}
+        run: bash scripts/publish-apt.sh incoming public
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v6
+
+      - name: Upload repository
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: public
+
+      - name: Deploy repository
+        id: deployment
+        uses: actions/deploy-pages@v5
