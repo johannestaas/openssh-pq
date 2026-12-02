@@ -16,6 +16,49 @@ works and you still have access before trying to rely on it.
 It packages **OpenSSH 10.6p2** without modifying upstream source, since it already supports the above algos.
 
 
+## APT Install
+
+Install the public key:
+
+```bash
+sudo install -d -m 0755 /etc/apt/keyrings
+sudo curl -fsSL \
+  https://johannestaas.github.io/openssh-pq/openssh-pq-archive-keyring.gpg \
+  -o /etc/apt/keyrings/openssh-pq.gpg
+sudo chmod 644 /etc/apt/keyrings/openssh-pq.gpg
+```
+
+Verify it:
+
+```bash
+gpg --show-keys --fingerprint /etc/apt/keyrings/openssh-pq.gpg
+```
+
+The expected signing key fingerprint is:
+
+```text
+FF662C147934C0D273ADCFE594F9A3D3672E9FA8
+```
+
+Add it to your sources
+
+```bash
+sudo tee /etc/apt/sources.list.d/openssh-pq.sources >/dev/null <<EOF
+Types: deb
+URIs: https://johannestaas.github.io/openssh-pq/
+Suites: $(. /etc/os-release && echo "$VERSION_CODENAME")
+Components: main
+Signed-By: /etc/apt/keyrings/openssh-pq.gpg
+EOF
+```
+
+Use apt!
+
+```bash
+sudo apt update
+sudo apt install openssh-pq
+```
+
 ## Paths/Names
 
 `/etc/ssh-pq/`
@@ -54,7 +97,7 @@ dpkg --print-architecture
 ```
 
 
-## Install
+## Manual Install
 
 For the initial release, these commands select the package matching your distro codename and architecture:
 
