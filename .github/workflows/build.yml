@@ -58,7 +58,7 @@ jobs:
         with:
           platforms: arm
 
-      - name: Build, inspect, and test in target container
+      - name: Build, inspect, and test installation/upgrades in target container
         run: |
           docker run --rm \
             --cap-add AUDIT_CONTROL \
