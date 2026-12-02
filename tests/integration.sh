@@ -78,9 +78,31 @@ EOF
 fi
 
 export DEBIAN_FRONTEND=noninteractive
-apt-get install -y "$PACKAGE"
+
+# Build a lower-version baseline from the same package so every target can test
+# the maintainer-script install and upgrade paths without a previous release.
+PACKAGE_VERSION=$(dpkg-deb -f "$PACKAGE" Version)
+BASE_VERSION=${PACKAGE_VERSION}~ci0
+BASE_PACKAGE=$WORK/openssh-pq-base.deb
+dpkg --compare-versions "$BASE_VERSION" lt "$PACKAGE_VERSION"
+dpkg-deb -R "$PACKAGE" "$WORK/base-package"
+sed -i "s/^Version: .*/Version: $BASE_VERSION/" \
+    "$WORK/base-package/DEBIAN/control"
+dpkg-deb -b "$WORK/base-package" "$BASE_PACKAGE"
+
+printf 'Testing package installation: %s\n' "$BASE_VERSION"
+apt-get install -y "$BASE_PACKAGE"
+test "$(dpkg-query -W -f='${Version}' openssh-pq)" = "$BASE_VERSION"
 
 HOST_KEY=/etc/ssh-pq/ssh_host_mldsa44_ed25519_key
+BASE_HOST_KEY_SUM=$(sha256sum "$HOST_KEY")
+
+printf 'Testing package upgrade: %s -> %s\n' "$BASE_VERSION" "$PACKAGE_VERSION"
+apt-get install -y "$PACKAGE"
+test "$(dpkg-query -W -f='${Version}' openssh-pq)" = "$PACKAGE_VERSION"
+test "$BASE_HOST_KEY_SUM" = "$(sha256sum "$HOST_KEY")"
+printf 'Package installation and upgrade tests passed.\n'
+
 test -s "$HOST_KEY"
 test -s "$HOST_KEY.pub"
 test "$(stat -c '%a' "$HOST_KEY")" = 600
