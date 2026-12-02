@@ -18,6 +18,11 @@ It packages **OpenSSH 10.6p2** without modifying upstream source, since it alrea
 
 ## APT Install
 
+Currently supports:
+- Ubuntu 24.04
+- Ubuntu 26.04
+- Raspbian Trixie (13)
+
 Install the public key:
 
 ```bash
