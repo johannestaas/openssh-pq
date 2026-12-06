@@ -26,8 +26,9 @@ done
 echo 'You might want to add this to your ~/.ssh/config (otherwise ssh defaults to port 3322):'
 echo 'Host *
     Port 22
-    KexAlgorithms *
-    HostKeyAlgorithms *
-    PubkeyAcceptedAlgorithms *
     AddKeysToAgent yes
+    # These may need to be manually added to specific ~/.ssh/config entries
+    # (or: rsa-sha2-512 , rsa-sha2-256 )
+    # HostKeyAlgorithms ssh-ed25519
+    # PubkeyAcceptedAlgorithms ssh-ed25519
 '
